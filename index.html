@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SR HR — Sumber Rasa (Cloud)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3250;
+    --accent: #4f8ef7;
+    --accent2: #7c5cfc;
+    --green: #22c55e;
+    --red: #ef4444;
+    --yellow: #f59e0b;
+    --text: #e8eaf6;
+    --muted: #7b82a8;
+    --card: #1e2235;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  #loadingScreen {
+    position: fixed; inset: 0; background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+    flex-direction: column; gap: 14px; z-index: 9999;
+  }
+  .spinner {
+    width: 36px; height: 36px; border: 3px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loadingScreen .ltext { font-size: 13px; color: var(--muted); }
+
+  #loginScreen {
+    min-height: 100vh; display: none;
+    align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 30% 20%, #1a2456 0%, var(--bg) 60%);
+  }
+  .login-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 40px 36px; width: 100%; max-width: 380px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .login-logo { text-align: center; margin-bottom: 28px; }
+  .login-logo .brand { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+  .login-logo .brand span { color: var(--accent); }
+  .login-logo .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .login-box h2 { font-size: 16px; font-weight: 600; margin-bottom: 20px; color: var(--text); }
+
+  input, select, textarea {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 14px; color: var(--text); font-size: 14px;
+    font-family: inherit; outline: none; transition: border 0.2s;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 70px; }
+
+  .field { margin-bottom: 14px; }
+  .field label { font-size: 12px; color: var(--muted); margin-bottom: 5px; display: block; font-weight: 500; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 10px 18px; border-radius: 10px; font-size: 13px; font-weight: 600;
+    cursor: pointer; border: none; transition: all 0.15s; font-family: inherit;
+  }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: #fff; width: 100%; padding: 12px; }
+  .btn-primary:hover { background: #3a7ae8; }
+  .btn-success { background: var(--green); color: #fff; }
+  .btn-danger { background: var(--red); color: #fff; }
+  .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 7px; }
+
+  .login-err { color: var(--red); font-size: 12px; margin-top: 8px; text-align: center; display: none; }
+
+  #appShell { display: none; }
+  .topbar {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 0 20px; height: 56px; display: flex; align-items: center;
+    justify-content: space-between; position: sticky; top: 0; z-index: 100;
+  }
+  .topbar-brand { font-size: 16px; font-weight: 700; }
+  .topbar-brand span { color: var(--accent); }
+  .topbar-user { display: flex; align-items: center; gap: 10px; }
+  .topbar-user .user-badge {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 20px; padding: 4px 12px; font-size: 12px; color: var(--muted);
+  }
+  .topbar-user .user-badge b { color: var(--text); }
+  .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); display: inline-block; margin-right: 5px; }
+  .sync-dot.off { background: var(--red); }
+
+  .nav-tabs {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    display: flex; overflow-x: auto; padding: 0 16px; gap: 0;
+  }
+  .nav-tab {
+    padding: 12px 16px; font-size: 13px; font-weight: 500; color: var(--muted);
+    cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: all 0.15s;
+  }
+  .nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .nav-tab:hover { color: var(--text); }
+
+  .main { padding: 20px 16px; max-width: 900px; margin: 0 auto; }
+
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 16px; }
+  .card-title { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 14px; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+  .stat-card { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 14px; }
+  .stat-card .stat-label { font-size: 11px; color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+  .stat-card .stat-val { font-size: 22px; font-weight: 700; color: var(--text); }
+  .stat-card .stat-val.green { color: var(--green); }
+  .stat-card .stat-val.yellow { color: var(--yellow); }
+  .stat-card .stat-val.red { color: var(--red); }
+
+  .badge { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+  .badge-pending { background: rgba(245,158,11,0.15); color: var(--yellow); }
+  .badge-approved { background: rgba(34,197,94,0.15); color: var(--green); }
+  .badge-rejected { background: rgba(239,68,68,0.15); color: var(--red); }
+  .badge-active { background: rgba(79,142,247,0.15); color: var(--accent); }
+  .badge-lunas { background: rgba(34,197,94,0.1); color: var(--green); }
+
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 500; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 24px; width: 100%; max-width: 440px; max-height: 90vh; overflow-y: auto; }
+  .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+  .modal-title { font-size: 16px; font-weight: 700; }
+  .modal-close { background: none; border: none; color: var(--muted); font-size: 20px; cursor: pointer; padding: 4px; }
+  .modal-close:hover { color: var(--text); }
+
+  .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .section-title { font-size: 16px; font-weight: 700; }
+
+  .emp-item { display: flex; align-items: center; justify-content: space-between; padding: 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; }
+  .emp-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: #fff; flex-shrink: 0; }
+  .emp-info { flex: 1; margin-left: 12px; }
+  .emp-name { font-size: 14px; font-weight: 600; }
+  .emp-id { font-size: 11px; color: var(--muted); margin-top: 1px; }
+  .emp-actions { display: flex; gap: 6px; }
+
+  .loan-item { padding: 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; }
+  .loan-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px; }
+  .loan-name { font-weight: 600; font-size: 14px; }
+  .loan-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .progress-bar { height: 5px; background: var(--border); border-radius: 10px; margin-top: 8px; }
+  .progress-fill { height: 100%; border-radius: 10px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.3s; }
+
+  .notice { background: rgba(79,142,247,0.08); border: 1px solid rgba(79,142,247,0.2); border-radius: 10px; padding: 12px 14px; font-size: 13px; color: var(--muted); }
+  .notice b { color: var(--accent); }
+
+  .slip-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .slip-row:last-child { border-bottom: none; }
+  .slip-row.total { font-weight: 700; font-size: 16px; color: var(--green); padding-top: 12px; }
+  .slip-row.deduct { color: var(--red); }
+  .slip-label { color: var(--muted); font-size: 13px; }
+  .divider { height: 1px; background: var(--border); margin: 14px 0; }
+
+  .month-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; }
+  .month-bar select { width: auto; flex: 1; }
+
+  .empty { text-align: center; padding: 32px 0; color: var(--muted); font-size: 13px; }
+  .leave-dates { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .leave-date-tag { background: rgba(245,158,11,0.12); color: var(--yellow); border-radius: 6px; padding: 2px 8px; font-size: 11px; font-weight: 500; }
+
+  .emp-dash-header { text-align: center; padding: 20px 0 10px; }
+  .emp-dash-header .greet { font-size: 12px; color: var(--muted); }
+  .emp-dash-header .name { font-size: 22px; font-weight: 700; margin-top: 2px; }
+  .emp-dash-header .emp-id-badge { display: inline-block; background: var(--surface2); border: 1px solid var(--border); border-radius: 20px; padding: 3px 12px; font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  .req-item { padding: 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; }
+  .req-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .req-type { font-size: 13px; font-weight: 600; }
+  .req-detail { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+  @media (max-width: 480px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .modal { padding: 18px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="loadingScreen">
+  <div class="spinner"></div>
+  <div class="ltext">Menghubungkan ke cloud...</div>
+</div>
+
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="brand">SR <span>HR</span></div>
+      <div class="sub">Sumber Rasa — Manajemen Karyawan (Cloud)</div>
+    </div>
+    <h2>Masuk ke Akun</h2>
+    <div class="field"><label>ID Pengguna</label><input type="text" id="loginId" placeholder="Contoh: ADMIN atau EMP001"></div>
+    <div class="field"><label>Password</label><input type="password" id="loginPass" placeholder="Password"></div>
+    <button class="btn btn-primary" id="loginBtn" onclick="doLogin()">Masuk</button>
+    <div class="login-err" id="loginErr">ID atau password salah.</div>
+  </div>
+</div>
+
+<div id="appShell">
+  <div class="topbar">
+    <div class="topbar-brand">SR <span>HR</span></div>
+    <div class="topbar-user">
+      <div class="user-badge"><span class="sync-dot" id="syncDot"></span><b id="topbarName">-</b></div>
+      <button class="btn btn-ghost btn-sm" onclick="doLogout()">Keluar</button>
+    </div>
+  </div>
+  <div class="nav-tabs" id="navTabs"></div>
+  <div class="main" id="mainContent"></div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" id="modalBox">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">Modal</div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+// ========================
+// FIREBASE CONFIG
+// ========================
+const firebaseConfig = {
+  apiKey: "AIzaSyB4RLTL8U4f0pc8r15IdkeeFTWI10peX1s",
+  authDomain: "sumber-rasa-hr.firebaseapp.com",
+  projectId: "sumber-rasa-hr",
+  storageBucket: "sumber-rasa-hr.firebasestorage.app",
+  messagingSenderId: "935825528559",
+  appId: "1:935825528559:web:c80e38219bfd41738a6d1a"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// ========================
+// CLOUD DATA LAYER
+// Collections: users, employees, leaves, loans, requests
+// Each doc id = its own "id" field for simplicity
+// ========================
+const Cloud = {
+  async getAll(col) {
+    const snap = await db.collection(col).get();
+    return snap.docs.map(d => d.data());
+  },
+  async setDoc(col, id, data) {
+    await db.collection(col).doc(id).set(data);
+  },
+  async deleteDoc(col, id) {
+    await db.collection(col).doc(id).delete();
+  }
+};
+
+// Local cache (refreshed from cloud on load and after writes)
+let CACHE = { users: [], employees: [], leaves: [], loans: [], requests: [] };
+
+async function refreshCache() {
+  const [users, employees, leaves, loans, requests] = await Promise.all([
+    Cloud.getAll('users'), Cloud.getAll('employees'), Cloud.getAll('leaves'),
+    Cloud.getAll('loans'), Cloud.getAll('requests')
+  ]);
+  CACHE = { users, employees, leaves, loans, requests };
+}
+
+async function initSeedAdmin() {
+  const users = await Cloud.getAll('users');
+  if (users.length === 0) {
+    await Cloud.setDoc('users', 'ADMIN', { id: 'ADMIN', password: 'admin123', role: 'admin', name: 'Owner / Admin' });
+  }
+}
+
+// ========================
+// BOOT
+// ========================
+async function boot() {
+  try {
+    await initSeedAdmin();
+    await refreshCache();
+    document.getElementById('syncDot').classList.remove('off');
+  } catch (e) {
+    console.error('Firebase connection error:', e);
+    document.getElementById('syncDot').classList.add('off');
+    alert('Gagal terhubung ke cloud. Cek koneksi internet kamu, lalu refresh halaman.\n\nDetail: ' + e.message);
+  }
+  document.getElementById('loadingScreen').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+}
+boot();
+
+// ========================
+// AUTH
+// ========================
+let currentUser = null;
+
+async function doLogin() {
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true; btn.textContent = 'Memeriksa...';
+  const id = document.getElementById('loginId').value.trim().toUpperCase();
+  const pass = document.getElementById('loginPass').value;
+
+  await refreshCache(); // always get freshest users before login
+  const user = CACHE.users.find(u => u.id === id && u.password === pass);
+
+  btn.disabled = false; btn.textContent = 'Masuk';
+
+  if (!user) {
+    document.getElementById('loginErr').style.display = 'block';
+    return;
+  }
+  currentUser = user;
+  document.getElementById('loginErr').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('appShell').style.display = 'block';
+  document.getElementById('topbarName').textContent = user.name;
+  renderApp();
+}
+
+document.getElementById('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+document.getElementById('loginId').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+function doLogout() {
+  currentUser = null;
+  document.getElementById('appShell').style.display = 'none';
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('loginId').value = '';
+  document.getElementById('loginPass').value = '';
+}
+
+// ========================
+// APP ROUTER
+// ========================
+let activeTab = '';
+
+function renderApp() {
+  if (currentUser.role === 'admin') renderAdminApp();
+  else renderEmployeeApp();
+}
+
+const adminTabs = [
+  { id: 'dashboard', label: '📊 Dashboard' },
+  { id: 'employees', label: '👥 Karyawan' },
+  { id: 'requests', label: '📋 Pengajuan' },
+  { id: 'loans', label: '💰 Pinjaman' },
+  { id: 'payroll', label: '🧾 Slip Gaji' },
+];
+const empTabs = [
+  { id: 'home', label: '🏠 Beranda' },
+  { id: 'leave', label: '📅 Ajukan Izin' },
+  { id: 'loan', label: '💸 Ajukan Pinjaman' },
+  { id: 'myrequests', label: '📋 Pengajuan Saya' },
+];
+
+function renderTabs(tabs) {
+  const nav = document.getElementById('navTabs');
+  nav.innerHTML = tabs.map(t => `<div class="nav-tab ${activeTab===t.id?'active':''}" onclick="switchTab('${t.id}')">${t.label}</div>`).join('');
+}
+
+async function switchTab(id) {
+  activeTab = id;
+  await refreshCache();
+  if (currentUser.role === 'admin') { renderTabs(adminTabs); renderAdminTab(id); }
+  else { renderTabs(empTabs); renderEmpTab(id); }
+}
+
+function renderAdminApp() {
+  activeTab = activeTab || 'dashboard';
+  renderTabs(adminTabs);
+  renderAdminTab(activeTab);
+}
+function renderEmployeeApp() {
+  activeTab = activeTab || 'home';
+  renderTabs(empTabs);
+  renderEmpTab(activeTab);
+}
+
+function renderAdminTab(tab) {
+  const el = document.getElementById('mainContent');
+  if (tab === 'dashboard') el.innerHTML = adminDashboard();
+  else if (tab === 'employees') el.innerHTML = adminEmployees();
+  else if (tab === 'requests') el.innerHTML = adminRequests();
+  else if (tab === 'loans') el.innerHTML = adminLoans();
+  else if (tab === 'payroll') el.innerHTML = adminPayroll();
+}
+function renderEmpTab(tab) {
+  const el = document.getElementById('mainContent');
+  if (tab === 'home') el.innerHTML = empHome();
+  else if (tab === 'leave') el.innerHTML = empLeaveForm();
+  else if (tab === 'loan') el.innerHTML = empLoanForm();
+  else if (tab === 'myrequests') el.innerHTML = empMyRequests();
+}
+
+// --- DASHBOARD ---
+function adminDashboard() {
+  const emps = CACHE.employees, reqs = CACHE.requests, loans = CACHE.loans;
+  const pending = reqs.filter(r => r.status === 'pending').length;
+  const activeLoans = loans.filter(l => l.status === 'active').length;
+  return `
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-label">Total Karyawan</div><div class="stat-val">${emps.length}</div></div>
+      <div class="stat-card"><div class="stat-label">Pengajuan Pending</div><div class="stat-val yellow">${pending}</div></div>
+      <div class="stat-card"><div class="stat-label">Pinjaman Aktif</div><div class="stat-val">${activeLoans}</div></div>
+      <div class="stat-card"><div class="stat-label">Bulan Ini</div><div class="stat-val green" style="font-size:14px">${bulanLabel()}</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Pengajuan Terbaru</div>
+      ${pending === 0 ? `<div class="empty">Tidak ada pengajuan pending.</div>` : reqs.filter(r=>r.status==='pending').slice(-5).reverse().map(r => reqCard(r, true)).join('')}
+    </div>`;
+}
+
+function reqCard(r, withAction=false) {
+  const emp = getEmp(r.empId);
+  const name = emp ? emp.name : r.empId;
+  const isLeave = r.type === 'leave';
+  const detail = isLeave
+    ? `Izin tanggal: ${r.dates ? r.dates.join(', ') : '-'} | Alasan: ${r.reason||'-'}`
+    : `Pinjam: ${fmtRp(r.amount)} | Cicilan: ${fmtRp(r.installment)}/bln | Alasan: ${r.reason||'-'}`;
+  return `
+    <div class="req-item">
+      <div class="req-top">
+        <div>
+          <div class="req-type">${name} — ${isLeave?'Izin':'Pinjaman'}</div>
+          <div class="req-detail">${detail}</div>
+          <div class="req-detail" style="margin-top:2px;font-size:11px;color:var(--muted)">${r.createdAt||''}</div>
+        </div>
+        <span class="badge badge-${r.status}">${labelStatus(r.status)}</span>
+      </div>
+      ${withAction && r.status==='pending' ? `
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-success btn-sm" onclick="approveReq('${r.id}')">✓ Approve</button>
+          <button class="btn btn-danger btn-sm" onclick="rejectReq('${r.id}')">✕ Tolak</button>
+        </div>` : ''}
+    </div>`;
+}
+
+// --- KARYAWAN ---
+function adminEmployees() {
+  const emps = CACHE.employees;
+  return `
+    <div class="section-header">
+      <div class="section-title">Data Karyawan</div>
+      <button class="btn btn-primary btn-sm" onclick="openAddEmp()">+ Tambah</button>
+    </div>
+    ${emps.length === 0 ? `<div class="card"><div class="empty">Belum ada karyawan. Tambah dulu ya!</div></div>` :
+      emps.map(e => `
+        <div class="emp-item">
+          <div class="emp-avatar">${e.name[0].toUpperCase()}</div>
+          <div class="emp-info">
+            <div class="emp-name">${e.name}</div>
+            <div class="emp-id">ID: ${e.id} · Gaji: ${fmtRp(e.salary)} · ${e.workDays} hari kerja/bln</div>
+          </div>
+          <div class="emp-actions">
+            <button class="btn btn-ghost btn-sm" onclick="openEditEmp('${e.id}')">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteEmp('${e.id}')">Hapus</button>
+          </div>
+        </div>`).join('')
+    }`;
+}
+
+function openAddEmp() {
+  showModal('Tambah Karyawan', `
+    <div class="field"><label>Nama Lengkap</label><input id="mEmpName" placeholder="Contoh: Budi Santoso"></div>
+    <div class="field"><label>ID Login Karyawan</label><input id="mEmpId" placeholder="Contoh: EMP001" style="text-transform:uppercase"></div>
+    <div class="field"><label>Password</label><input type="password" id="mEmpPass" placeholder="Password untuk karyawan"></div>
+    <div class="field"><label>Gaji Pokok (Rp)</label><input type="number" id="mEmpSalary" placeholder="3000000"></div>
+    <div class="field"><label>Jumlah Hari Kerja Normal/Bulan</label><input type="number" id="mEmpDays" placeholder="26" value="26"></div>
+    <div class="field"><label>Posisi / Jabatan</label><input id="mEmpPos" placeholder="Kasir, Admin, dll"></div>
+    <button class="btn btn-primary" id="saveEmpBtn" style="margin-top:6px" onclick="saveNewEmp()">Simpan Karyawan</button>
+  `);
+}
+
+async function saveNewEmp() {
+  const name = document.getElementById('mEmpName').value.trim();
+  const id = document.getElementById('mEmpId').value.trim().toUpperCase();
+  const pass = document.getElementById('mEmpPass').value;
+  const salary = parseInt(document.getElementById('mEmpSalary').value) || 0;
+  const days = parseInt(document.getElementById('mEmpDays').value) || 26;
+  const pos = document.getElementById('mEmpPos').value.trim();
+  if (!name || !id || !pass || !salary) { alert('Lengkapi semua field!'); return; }
+  if (CACHE.employees.find(e=>e.id===id) || CACHE.users.find(u=>u.id===id)) { alert('ID sudah dipakai!'); return; }
+
+  const btn = document.getElementById('saveEmpBtn');
+  btn.disabled = true; btn.textContent = 'Menyimpan...';
+  try {
+    await Cloud.setDoc('employees', id, { id, name, salary, workDays: days, position: pos, createdAt: today() });
+    await Cloud.setDoc('users', id, { id, password: pass, role: 'employee', name });
+    await refreshCache();
+    closeModal();
+    renderAdminTab('employees');
+  } catch(e) {
+    alert('Gagal simpan: ' + e.message);
+    btn.disabled = false; btn.textContent = 'Simpan Karyawan';
+  }
+}
+
+function openEditEmp(id) {
+  const e = CACHE.employees.find(x=>x.id===id);
+  if (!e) return;
+  showModal('Edit Karyawan: '+e.name, `
+    <div class="field"><label>Nama Lengkap</label><input id="mEmpName" value="${e.name}"></div>
+    <div class="field"><label>Gaji Pokok (Rp)</label><input type="number" id="mEmpSalary" value="${e.salary}"></div>
+    <div class="field"><label>Hari Kerja Normal/Bulan</label><input type="number" id="mEmpDays" value="${e.workDays}"></div>
+    <div class="field"><label>Posisi</label><input id="mEmpPos" value="${e.position||''}"></div>
+    <div class="field"><label>Password Baru (kosongkan jika tidak ubah)</label><input type="password" id="mEmpPass" placeholder="(biarkan kosong)"></div>
+    <button class="btn btn-primary" id="saveEditBtn" style="margin-top:6px" onclick="saveEditEmp('${id}')">Simpan Perubahan</button>
+  `);
+}
+
+async function saveEditEmp(id) {
+  const e = CACHE.employees.find(x=>x.id===id);
+  if (!e) return;
+  const updated = {
+    ...e,
+    name: document.getElementById('mEmpName').value.trim() || e.name,
+    salary: parseInt(document.getElementById('mEmpSalary').value) || e.salary,
+    workDays: parseInt(document.getElementById('mEmpDays').value) || e.workDays,
+    position: document.getElementById('mEmpPos').value.trim()
+  };
+  const newPass = document.getElementById('mEmpPass').value;
+  const btn = document.getElementById('saveEditBtn');
+  btn.disabled = true; btn.textContent = 'Menyimpan...';
+  try {
+    await Cloud.setDoc('employees', id, updated);
+    const u = CACHE.users.find(u=>u.id===id);
+    if (u) {
+      const updatedUser = { ...u, name: updated.name };
+      if (newPass) updatedUser.password = newPass;
+      await Cloud.setDoc('users', id, updatedUser);
+    }
+    await refreshCache();
+    closeModal();
+    renderAdminTab('employees');
+  } catch(e) {
+    alert('Gagal simpan: ' + e.message);
+    btn.disabled = false; btn.textContent = 'Simpan Perubahan';
+  }
+}
+
+async function deleteEmp(id) {
+  if (!confirm('Hapus karyawan ini? Data terkait tetap tersimpan.')) return;
+  try {
+    await Cloud.deleteDoc('employees', id);
+    await Cloud.deleteDoc('users', id);
+    await refreshCache();
+    renderAdminTab('employees');
+  } catch(e) { alert('Gagal hapus: ' + e.message); }
+}
+
+// --- PENGAJUAN ---
+function adminRequests() {
+  return renderReqList(CACHE.requests);
+}
+function renderReqList(reqs) {
+  return `
+    <div class="section-header">
+      <div class="section-title">Semua Pengajuan</div>
+      <select onchange="filterReqs(this.value)" style="width:auto">
+        <option value="all">Semua</option>
+        <option value="pending">Pending</option>
+        <option value="approved">Disetujui</option>
+        <option value="rejected">Ditolak</option>
+      </select>
+    </div>
+    <div id="reqListBody">
+      ${reqs.length === 0 ? `<div class="card"><div class="empty">Tidak ada pengajuan.</div></div>` : [...reqs].reverse().map(r => reqCard(r, true)).join('')}
+    </div>`;
+}
+function filterReqs(val) {
+  const filtered = val === 'all' ? CACHE.requests : CACHE.requests.filter(r=>r.status===val);
+  document.getElementById('reqListBody').innerHTML = filtered.length === 0
+    ? `<div class="card"><div class="empty">Tidak ada pengajuan.</div></div>`
+    : [...filtered].reverse().map(r => reqCard(r, true)).join('');
+}
+
+async function approveReq(id) {
+  const r = CACHE.requests.find(x=>x.id===id);
+  if (!r) return;
+  r.status = 'approved';
+  r.approvedAt = today();
+
+  try {
+    if (r.type === 'loan') {
+      const loanId = 'LOAN' + Date.now();
+      await Cloud.setDoc('loans', loanId, {
+        id: loanId, empId: r.empId, amount: r.amount, remaining: r.amount,
+        installment: r.installment, reason: r.reason, status: 'active', createdAt: today(), reqId: id
+      });
+    }
+    if (r.type === 'leave') {
+      const lvId = 'LV' + Date.now();
+      await Cloud.setDoc('leaves', lvId, {
+        id: lvId, empId: r.empId, dates: r.dates, reason: r.reason, month: r.month, year: r.year, approvedAt: today(), reqId: id
+      });
+    }
+    await Cloud.setDoc('requests', id, r);
+    await refreshCache();
+    renderAdminTab(activeTab);
+  } catch(e) { alert('Gagal approve: ' + e.message); }
+}
+
+async function rejectReq(id) {
+  const r = CACHE.requests.find(x=>x.id===id);
+  if (!r) return;
+  r.status = 'rejected';
+  try {
+    await Cloud.setDoc('requests', id, r);
+    await refreshCache();
+    renderAdminTab(activeTab);
+  } catch(e) { alert('Gagal tolak: ' + e.message); }
+}
+
+// --- PINJAMAN ---
+function adminLoans() {
+  const loans = CACHE.loans;
+  return `
+    <div class="section-header"><div class="section-title">Pinjaman Karyawan</div></div>
+    ${loans.length === 0 ? `<div class="card"><div class="empty">Belum ada pinjaman aktif.</div></div>` :
+      loans.map(l => {
+        const emp = getEmp(l.empId);
+        const pct = Math.max(0, Math.min(100, Math.round((1-(l.remaining/l.amount))*100)));
+        return `<div class="loan-item">
+          <div class="loan-header">
+            <div>
+              <div class="loan-name">${emp?emp.name:l.empId}</div>
+              <div class="loan-meta">Pinjam: ${fmtRp(l.amount)} · Cicilan: ${fmtRp(l.installment)}/bln · Sisa: ${fmtRp(l.remaining)}</div>
+            </div>
+            <span class="badge badge-${l.status==='active'?'active':'lunas'}">${l.status==='active'?'Aktif':'Lunas'}</span>
+          </div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+          <div style="font-size:11px;color:var(--muted);margin-top:4px">${pct}% terbayar</div>
+          ${l.status==='active' ? `<div style="margin-top:8px;display:flex;gap:6px">
+            <button class="btn btn-success btn-sm" onclick="bayarCicilan('${l.id}')">Catat Cicilan Bulan Ini</button>
+            <button class="btn btn-ghost btn-sm" onclick="lunasiLoan('${l.id}')">Tandai Lunas</button>
+          </div>` : ''}
+        </div>`;
+      }).join('')
+    }`;
+}
+
+async function bayarCicilan(id) {
+  const l = CACHE.loans.find(x=>x.id===id);
+  if (!l) return;
+  l.remaining = Math.max(0, l.remaining - l.installment);
+  if (l.remaining <= 0) l.status = 'paid';
+  try {
+    await Cloud.setDoc('loans', id, l);
+    await refreshCache();
+    renderAdminTab('loans');
+  } catch(e) { alert('Gagal update: ' + e.message); }
+}
+
+async function lunasiLoan(id) {
+  if (!confirm('Tandai pinjaman ini sebagai lunas?')) return;
+  const l = CACHE.loans.find(x=>x.id===id);
+  if (!l) return;
+  l.remaining = 0; l.status = 'paid';
+  try {
+    await Cloud.setDoc('loans', id, l);
+    await refreshCache();
+    renderAdminTab('loans');
+  } catch(e) { alert('Gagal update: ' + e.message); }
+}
+
+// --- PAYROLL ---
+function adminPayroll() {
+  const emps = CACHE.employees;
+  const now = new Date();
+  const selMonth = now.getMonth(), selYear = now.getFullYear();
+  const monthOpts = Array.from({length:12},(_,m)=>`<option value="${m}" ${m===selMonth?'selected':''}>${monthName(m)}</option>`).join('');
+  if (emps.length === 0) return `<div class="card"><div class="empty">Belum ada karyawan.</div></div>`;
+  return renderPayrollSlips(selMonth, selYear, monthOpts);
+}
+
+function renderPayrollSlips(selMonth, selYear, monthOpts) {
+  const emps = CACHE.employees;
+  const slips = emps.map(e => generateSlip(e, selMonth, selYear));
+  return `
+    <div class="month-bar">
+      <label style="font-size:13px;color:var(--muted);white-space:nowrap">Pilih Bulan:</label>
+      <select onchange="changePayrollMonth(this.value,${selYear})">${monthOpts}</select>
+    </div>
+    ${emps.length === 0 ? `<div class="card"><div class="empty">Belum ada karyawan.</div></div>` :
+      slips.map(s => `
+      <div class="card" style="margin-bottom:14px">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+          <div>
+            <div style="font-weight:700;font-size:15px">${s.name}</div>
+            <div style="font-size:12px;color:var(--muted)">${s.empId} · ${monthName(selMonth)} ${selYear}</div>
+          </div>
+          <div style="font-size:18px;font-weight:700;color:var(--green)">${fmtRp(s.take)}</div>
+        </div>
+        <div class="slip-row"><span class="slip-label">Gaji Pokok</span><span>${fmtRp(s.salary)}</span></div>
+        <div class="slip-row"><span class="slip-label">Hari Kerja Normal</span><span>${s.workDays} hari</span></div>
+        <div class="slip-row"><span class="slip-label">Hari Izin/Absen</span><span style="color:var(--yellow)">${s.izinDays} hari</span></div>
+        ${s.izinDays > 0 ? `<div class="slip-row deduct"><span class="slip-label">Potongan Izin (${s.izinDays}×${fmtRp(s.perDay)})</span><span>- ${fmtRp(s.deductLeave)}</span></div>` : ''}
+        ${s.loanDeduct > 0 ? `<div class="slip-row deduct"><span class="slip-label">Cicilan Pinjaman</span><span>- ${fmtRp(s.loanDeduct)}</span></div>` : ''}
+        <div class="divider"></div>
+        <div class="slip-row total"><span>Estimasi Gaji Bersih</span><span>${fmtRp(s.take)}</span></div>
+        ${s.leaveDates.length > 0 ? `<div style="margin-top:10px"><div style="font-size:11px;color:var(--muted);margin-bottom:4px">Tanggal izin tercatat:</div><div class="leave-dates">${s.leaveDates.map(d=>`<span class="leave-date-tag">${d}</span>`).join('')}</div></div>` : ''}
+      </div>`).join('')
+    }`;
+}
+
+function changePayrollMonth(m, y) {
+  const selMonth = parseInt(m), selYear = parseInt(y);
+  const monthOpts = Array.from({length:12},(_,mi)=>`<option value="${mi}" ${mi===selMonth?'selected':''}>${monthName(mi)}</option>`).join('');
+  document.getElementById('mainContent').innerHTML = renderPayrollSlips(selMonth, selYear, monthOpts);
+}
+
+function generateSlip(emp, month, year) {
+  const empLeaves = CACHE.leaves.filter(l => l.empId === emp.id && parseInt(l.month)===month && parseInt(l.year)===year);
+  const leaveDates = empLeaves.flatMap(l => l.dates || []);
+  const izinDays = leaveDates.length;
+  const perDay = Math.round(emp.salary / emp.workDays);
+  const deductLeave = izinDays * perDay;
+  const activeLoans = CACHE.loans.filter(l => l.empId === emp.id && l.status === 'active');
+  const loanDeduct = activeLoans.reduce((s,l) => s + (l.installment||0), 0);
+  const take = Math.max(0, emp.salary - deductLeave - loanDeduct);
+  return { empId: emp.id, name: emp.name, salary: emp.salary, workDays: emp.workDays, izinDays, leaveDates, perDay, deductLeave, loanDeduct, take };
+}
+
+// ========================
+// EMPLOYEE VIEWS
+// ========================
+function empHome() {
+  const emp = getEmp(currentUser.id);
+  const loans = CACHE.loans.filter(l=>l.empId===currentUser.id && l.status==='active');
+  return `
+    <div class="emp-dash-header">
+      <div class="greet">Selamat datang,</div>
+      <div class="name">${currentUser.name}</div>
+      <div class="emp-id-badge">ID: ${currentUser.id}</div>
+    </div>
+    <div class="stats-grid" style="margin-top:16px">
+      <div class="stat-card"><div class="stat-label">Gaji Pokok</div><div class="stat-val" style="font-size:16px">${emp ? fmtRp(emp.salary) : '-'}</div></div>
+      <div class="stat-card"><div class="stat-label">Pinjaman Aktif</div><div class="stat-val ${loans.length>0?'red':''}">${loans.length}</div></div>
+    </div>
+    ${loans.length > 0 ? `
+      <div class="card">
+        <div class="card-title">Pinjaman Aktif Saya</div>
+        ${loans.map(l => {
+          const pct = Math.max(0, Math.min(100, Math.round((1-(l.remaining/l.amount))*100)));
+          return `<div class="loan-item">
+            <div class="loan-meta">Total pinjam: ${fmtRp(l.amount)} · Cicilan: ${fmtRp(l.installment)}/bln</div>
+            <div class="loan-meta" style="margin-top:2px">Sisa hutang: <b style="color:var(--red)">${fmtRp(l.remaining)}</b></div>
+            <div class="progress-bar" style="margin-top:8px"><div class="progress-fill" style="width:${pct}%"></div></div>
+            <div style="font-size:11px;color:var(--muted);margin-top:3px">${pct}% terbayar</div>
+          </div>`;
+        }).join('')}
+      </div>` : ''}
+    <div class="notice" style="margin-top:8px">Untuk mengajukan <b>izin</b> atau <b>pinjaman uang</b>, pilih menu di atas. Pengajuan akan diproses oleh admin.</div>`;
+}
+
+function empLeaveForm() {
+  const now = new Date();
+  return `
+    <div class="section-title" style="margin-bottom:14px">Ajukan Izin / Cuti</div>
+    <div class="card">
+      <div class="field"><label>Bulan Izin</label><select id="lvMonth">${Array.from({length:12},(_,i)=>`<option value="${i}" ${i===now.getMonth()?'selected':''}>${monthName(i)}</option>`).join('')}</select></div>
+      <div class="field"><label>Tahun</label><select id="lvYear"><option value="${now.getFullYear()}">${now.getFullYear()}</option><option value="${now.getFullYear()+1}">${now.getFullYear()+1}</option></select></div>
+      <div class="field"><label>Tanggal Izin (pisah koma)</label><input id="lvDates" placeholder="Contoh: 5, 10, 11"><div style="font-size:11px;color:var(--muted);margin-top:4px">Masukkan tanggal dipisahkan koma</div></div>
+      <div class="field"><label>Alasan</label><textarea id="lvReason" placeholder="Sakit, urusan keluarga, dll"></textarea></div>
+      <button class="btn btn-primary" id="lvSubmitBtn" onclick="submitLeave()">Kirim Pengajuan Izin</button>
+    </div>`;
+}
+
+async function submitLeave() {
+  const month = parseInt(document.getElementById('lvMonth').value);
+  const year = parseInt(document.getElementById('lvYear').value);
+  const raw = document.getElementById('lvDates').value;
+  const reason = document.getElementById('lvReason').value.trim();
+  const dates = raw.split(',').map(d=>d.trim()).filter(d=>d && !isNaN(d)).map(d=>`${d} ${monthName(month)} ${year}`);
+  if (dates.length === 0) { alert('Masukkan minimal 1 tanggal!'); return; }
+  const btn = document.getElementById('lvSubmitBtn');
+  btn.disabled = true; btn.textContent = 'Mengirim...';
+  try {
+    const reqId = 'REQ'+Date.now();
+    await Cloud.setDoc('requests', reqId, { id: reqId, empId: currentUser.id, type: 'leave', dates, reason, month, year, status: 'pending', createdAt: today() });
+    await refreshCache();
+    alert('Pengajuan izin berhasil dikirim! Tunggu approval dari admin.');
+    activeTab = 'myrequests';
+    renderEmployeeApp();
+  } catch(e) {
+    alert('Gagal kirim: ' + e.message);
+    btn.disabled = false; btn.textContent = 'Kirim Pengajuan Izin';
+  }
+}
+
+function empLoanForm() {
+  return `
+    <div class="section-title" style="margin-bottom:14px">Ajukan Pinjaman</div>
+    <div class="card">
+      <div class="field"><label>Jumlah Pinjaman (Rp)</label><input type="number" id="lnAmount" placeholder="500000"></div>
+      <div class="field"><label>Cicilan per Bulan (Rp)</label><input type="number" id="lnInstall" placeholder="100000"></div>
+      <div class="field"><label>Alasan Pinjaman</label><textarea id="lnReason" placeholder="Kebutuhan mendesak, dll"></textarea></div>
+      <button class="btn btn-primary" id="lnSubmitBtn" onclick="submitLoan()">Kirim Pengajuan Pinjaman</button>
+    </div>`;
+}
+
+async function submitLoan() {
+  const amount = parseInt(document.getElementById('lnAmount').value) || 0;
+  const installment = parseInt(document.getElementById('lnInstall').value) || 0;
+  const reason = document.getElementById('lnReason').value.trim();
+  if (!amount || !installment) { alert('Isi jumlah dan cicilan!'); return; }
+  if (installment > amount) { alert('Cicilan tidak boleh lebih besar dari pinjaman!'); return; }
+  const btn = document.getElementById('lnSubmitBtn');
+  btn.disabled = true; btn.textContent = 'Mengirim...';
+  try {
+    const reqId = 'REQ'+Date.now();
+    await Cloud.setDoc('requests', reqId, { id: reqId, empId: currentUser.id, type: 'loan', amount, installment, reason, status: 'pending', createdAt: today() });
+    await refreshCache();
+    alert('Pengajuan pinjaman berhasil dikirim! Tunggu approval dari admin.');
+    activeTab = 'myrequests';
+    renderEmployeeApp();
+  } catch(e) {
+    alert('Gagal kirim: ' + e.message);
+    btn.disabled = false; btn.textContent = 'Kirim Pengajuan Pinjaman';
+  }
+}
+
+function empMyRequests() {
+  const reqs = CACHE.requests.filter(r=>r.empId===currentUser.id);
+  return `
+    <div class="section-title" style="margin-bottom:14px">Riwayat Pengajuan Saya</div>
+    ${reqs.length === 0 ? `<div class="card"><div class="empty">Belum ada pengajuan.</div></div>` :
+      [...reqs].reverse().map(r => {
+        const isLeave = r.type === 'leave';
+        const detail = isLeave ? `Tanggal: ${r.dates?r.dates.join(', '):'-'}` : `Pinjam: ${fmtRp(r.amount)} · Cicilan: ${fmtRp(r.installment)}/bln`;
+        return `<div class="req-item">
+          <div class="req-top">
+            <div>
+              <div class="req-type">${isLeave?'📅 Izin':'💸 Pinjaman'}</div>
+              <div class="req-detail">${detail}</div>
+              <div class="req-detail">Alasan: ${r.reason||'-'}</div>
+              <div class="req-detail" style="margin-top:2px;font-size:11px;color:var(--muted)">${r.createdAt||''}</div>
+            </div>
+            <span class="badge badge-${r.status}">${labelStatus(r.status)}</span>
+          </div>
+        </div>`;
+      }).join('')
+    }`;
+}
+
+// ========================
+// MODAL HELPERS
+// ========================
+function showModal(title, body) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalBody').innerHTML = body;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+document.getElementById('modalOverlay').addEventListener('click', e => { if (e.target === document.getElementById('modalOverlay')) closeModal(); });
+
+// ========================
+// UTILS
+// ========================
+function fmtRp(n) { return 'Rp ' + (n||0).toLocaleString('id-ID'); }
+function today() { return new Date().toLocaleDateString('id-ID', {day:'2-digit',month:'short',year:'numeric'}); }
+function bulanLabel() { return new Date().toLocaleDateString('id-ID',{month:'long',year:'numeric'}); }
+function monthName(m) { return ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'][m]; }
+function labelStatus(s) { return {pending:'Menunggu',approved:'Disetujui',rejected:'Ditolak'}[s] || s; }
+function getEmp(id) { return CACHE.employees.find(e=>e.id===id); }
+</script>
+</body>
+</html>
